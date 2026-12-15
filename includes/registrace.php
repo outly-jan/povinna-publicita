@@ -174,5 +174,6 @@ function pp_pridat_opravneni(): void {
 function pp_po_aktualizaci(): void {
 	if ( get_option( 'pp_verze' ) === PP_VERSION ) return;
 	pp_pridat_opravneni();
+	pp_doplnit_castky_z_prispevku();
 	update_option( 'pp_verze', PP_VERSION, false );
 }
