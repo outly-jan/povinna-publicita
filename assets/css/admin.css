@@ -1,0 +1,31 @@
+/* Povinná publicita — administrace */
+
+/* Náhled loga: pevná výška, šířku dopočte prohlížeč z poměru stran.
+   SVG bez rozměrů (Safe SVG) by se jinak v inline-block kontejneru
+   smrsklo na nulu. */
+.pp-logo-nahled img,
+.pp-admin-logo {
+	display: block;
+	height: 70px;
+	width: auto;
+	max-width: 240px;
+	object-fit: contain;
+}
+.pp-admin-logo { height: 28px; max-width: 56px; }
+.pp-logo-nahled:not(:empty) {
+	display: block;
+	width: fit-content;
+	margin-bottom: 8px;
+	padding: 8px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+}
+.pp-logo-pole .button-link-delete { margin-left: 8px; vertical-align: middle; }
+.form-field.pp-term-pole-poradi input { width: 7em; }
+.column-pp_logo { width: 64px; }
+.column-pp_typ { width: 90px; }
+.column-pp_poradi, .column-pp_rok { width: 70px; }
+.column-pp_castka { width: 110px; }
+.pp-povinne { color: #d63638; }
+/* Popis termu plugin nepoužívá. */
+.taxonomy-pp_poskytovatel .term-description-wrap { display: none; }
