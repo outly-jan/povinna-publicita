@@ -206,6 +206,110 @@
 	font-weight: 600;
 }
 
+/* ── Zvětšení loga (logo_odkaz="zvetsit", lightbox Elementoru) ──── */
+.pp-publicita a.pp-logo-zvetsit {
+	position: relative;
+	display: inline-block;
+	cursor: zoom-in;
+	border-radius: 4px;
+	outline-offset: 3px;
+}
+
+/* Malá lupa v rohu, aby bylo poznat, že logo jde zvětšit (i na mobilu). */
+.pp-publicita a.pp-logo-zvetsit::after {
+	content: "";
+	position: absolute;
+	right: -6px;
+	bottom: -6px;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background-color: #fff;
+	box-shadow: 0 0 0 1px var(--pp-cara), 0 1px 3px rgb(0 0 0 / 0.15);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23657f6f' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6'/%3E%3Cpath d='M15 15l5 5M10.5 8v5M8 10.5h5'/%3E%3C/svg%3E");
+	background-size: 14px 14px;
+	background-position: center;
+	background-repeat: no-repeat;
+	opacity: 0.85;
+	transition: opacity 0.15s, transform 0.15s;
+}
+
+.pp-publicita a.pp-logo-zvetsit:hover::after,
+.pp-publicita a.pp-logo-zvetsit:focus-visible::after {
+	opacity: 1;
+	transform: scale(1.12);
+}
+
+/* ── Rozbalení starších dotací (roky="N") ───────────────────────── */
+.pp-publicita .pp-starsi {
+	display: none;
+}
+
+.pp-publicita .pp-sekce-dotace:has(> .pp-rozbalit[open]) .pp-polozka.pp-starsi {
+	display: grid;
+}
+
+.pp-publicita .pp-sekce-dotace:has(> .pp-rozbalit[open]) .pp-skupina.pp-starsi {
+	display: flex;
+}
+
+.pp-publicita .pp-sekce-dotace:has(> .pp-rozbalit[open]) .pp-dotace.pp-starsi {
+	display: list-item;
+}
+
+.pp-publicita .pp-rozbalit {
+	margin: 0;
+}
+
+.pp-publicita .pp-rozbalit > summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4em;
+	list-style: none;
+	cursor: pointer;
+	font-weight: 600;
+	color: var(--pp-accent);
+	user-select: none;
+}
+
+.pp-publicita .pp-rozbalit > summary::-webkit-details-marker {
+	display: none;
+}
+
+.pp-publicita .pp-rozbalit > summary::after {
+	content: "";
+	width: 0.45em;
+	height: 0.45em;
+	margin-left: 0.15em;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	transform: translateY(-0.15em) rotate(45deg);
+	transition: transform 0.15s;
+}
+
+.pp-publicita .pp-rozbalit[open] > summary::after {
+	transform: translateY(0.1em) rotate(-135deg);
+}
+
+.pp-publicita .pp-rozbalit > summary:hover,
+.pp-publicita .pp-rozbalit > summary:focus-visible {
+	text-decoration: underline;
+}
+
+.pp-publicita .pp-rozbalit-pocet {
+	font-weight: 400;
+	color: var(--pp-muted);
+}
+
+.pp-publicita .pp-rozbalit-mene,
+.pp-publicita .pp-rozbalit[open] .pp-rozbalit-vice {
+	display: none;
+}
+
+.pp-publicita .pp-rozbalit[open] .pp-rozbalit-mene {
+	display: inline;
+}
+
 /* ── Vzhled „seznam“ (vzhled="seznam") ──────────────────────────── */
 .pp-publicita .pp-seznam {
 	list-style: none;
