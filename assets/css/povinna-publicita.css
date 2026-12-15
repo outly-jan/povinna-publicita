@@ -1,46 +1,99 @@
 /*
  * Povinná publicita — výpis [povinna_publicita]
  * Písmo se dědí ze šablony. Barvy a velikosti jdou přepsat v Elementoru
- * (Vlastní CSS), např.: .pp-publicita { --pp-text: #333; --pp-accent: #00a0dc; }
+ * (Vlastní CSS), např.: .pp-publicita { --pp-accent: #294885; }
  */
 .pp-publicita {
-	--pp-accent: currentColor;
-	--pp-muted: color-mix(in srgb, currentColor 65%, transparent);
+	--pp-accent: #657f6f;
+	--pp-muted: color-mix(in srgb, currentColor 62%, transparent);
+	--pp-cara: color-mix(in srgb, var(--pp-accent) 22%, transparent);
+	--pp-pozadi: color-mix(in srgb, var(--pp-accent) 6%, transparent);
+	--pp-zaobleni: 10px;
 	--pp-logo-vyska: 70px;
-	--pp-logo-radek-vyska: 24px;
-	--pp-sponzor-vyska: 90px;
-	--pp-mezera: 1.5rem;
+	--pp-logo-radek-vyska: 52px;
+	--pp-sponzor-vyska: 60px;
+	--pp-mezera: 2rem;
 
 	color: var(--pp-text, inherit);
 	display: flex;
 	flex-direction: column;
 	gap: var(--pp-mezera);
+	text-align: left;
+}
+
+.pp-publicita *,
+.pp-publicita *::before,
+.pp-publicita *::after {
+	box-sizing: border-box;
+}
+
+.pp-publicita p {
+	margin: 0;
 }
 
 .pp-publicita .pp-sekce {
 	display: flex;
 	flex-direction: column;
-	gap: calc(var(--pp-mezera) * 0.75);
+	gap: 1rem;
 	margin: 0;
 }
 
 .pp-publicita .pp-nadpis {
 	margin: 0;
+	font-size: var(--pp-nadpis-velikost, 1.2em);
+	font-weight: 700;
+	line-height: 1.25;
+	color: var(--pp-nadpis-barva, inherit);
+}
+
+.pp-publicita a {
+	color: var(--pp-accent);
+}
+
+/* ── Loga ─────────────────────────────────────────────────────────── */
+/* SVG nemá vlastní rozměry: pevná výška, šířka podle poměru stran. */
+.pp-publicita img.pp-logo {
+	display: block;
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	max-height: var(--pp-logo-vyska);
+	object-fit: contain;
+	margin: 0;
+	border: 0;
+	box-shadow: none;
+	/* Bílé pozadí loga v JPEG zprůhlední na podbarveném řádku. */
+	mix-blend-mode: multiply;
+}
+
+.pp-publicita img.pp-logo.pp-logo-svg {
+	height: var(--pp-logo-vyska);
+}
+
+/* ── Záhlaví skupiny poskytovatele ───────────────────────────────── */
+.pp-publicita .pp-skupina {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
 }
 
 .pp-publicita .pp-skupina-hlavicka {
 	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem 1.25rem;
+}
+
+.pp-publicita .pp-skupina-texty {
+	display: flex;
 	flex-direction: column;
-	align-items: flex-start;
-	gap: 0.35rem;
-	margin-bottom: 0.5rem;
+	gap: 0.2rem;
+	flex: 1 1 16rem;
+	min-width: 0;
 }
 
-.pp-publicita .pp-skupina-hlavicka p {
-	margin: 0;
-}
-
-.pp-publicita .pp-skupina-nazev {
+.pp-publicita .pp-skupina-nazev,
+.pp-publicita .pp-text-publicity {
 	font-weight: 600;
 }
 
@@ -49,20 +102,111 @@
 	color: var(--pp-muted);
 }
 
-/* Loga: SVG nemá vlastní rozměry, proto pevná výška a šířka auto. */
-.pp-publicita img.pp-logo {
+/* ── Vzhled „tabulka“: každá dotace = řádek se dvěma linkami ─────── */
+.pp-publicita .pp-tabulka {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--pp-cara);
+	border-radius: var(--pp-zaobleni);
+	overflow: hidden;
+}
+
+.pp-publicita .pp-polozka {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-areas:
+		"nazev nazev"
+		"udaje logo";
+	align-items: center;
+	gap: 0.35rem 1.25rem;
+	margin: 0;
+	padding: 0.85rem 1.1rem;
+	border-top: 1px solid var(--pp-cara);
+	line-height: 1.35;
+}
+
+.pp-publicita .pp-polozka:first-child {
+	border-top: 0;
+}
+
+.pp-publicita .pp-polozka:nth-child(even) {
+	background: var(--pp-pozadi);
+}
+
+.pp-publicita .pp-polozka::before,
+.pp-publicita .pp-polozka::marker {
+	content: none;
+}
+
+.pp-publicita .pp-polozka-nazev {
+	grid-area: nazev;
+	font-weight: 600;
+	font-size: 1.05em;
+}
+
+.pp-publicita .pp-polozka-nazev a {
+	text-decoration: none;
+}
+
+.pp-publicita .pp-polozka-nazev a:hover,
+.pp-publicita .pp-polozka-nazev a:focus-visible {
+	text-decoration: underline;
+}
+
+.pp-publicita .pp-polozka-udaje {
+	grid-area: udaje;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem 1rem;
+	font-size: 0.875em;
+	color: var(--pp-muted);
+}
+
+.pp-publicita .pp-polozka-rok {
+	display: inline-block;
+	padding: 0.05em 0.55em;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--pp-accent) 14%, transparent);
+	font-weight: 600;
+	color: var(--pp-accent);
+	font-variant-numeric: tabular-nums;
+}
+
+.pp-publicita .pp-polozka-castka {
+	white-space: nowrap;
+	font-weight: 600;
+	color: var(--pp-text, currentColor);
+}
+
+.pp-publicita .pp-polozka-logo {
+	grid-area: logo;
+	justify-self: end;
+	display: flex;
+	align-items: center;
+}
+
+.pp-publicita .pp-polozka-logo a {
 	display: block;
-	width: auto;
-	height: auto;
-	max-width: 100%;
-	max-height: var(--pp-logo-vyska);
-	object-fit: contain;
+	border-radius: 4px;
 }
 
-.pp-publicita img.pp-logo-svg {
-	height: var(--pp-logo-vyska);
+.pp-publicita img.pp-logo-polozka {
+	max-height: var(--pp-logo-radek-vyska);
+	max-width: 150px;
 }
 
+.pp-publicita img.pp-logo-polozka.pp-logo-svg {
+	height: var(--pp-logo-radek-vyska);
+}
+
+.pp-publicita .pp-polozka-poskytovatel {
+	font-size: 0.875em;
+	font-weight: 600;
+}
+
+/* ── Vzhled „seznam“ (vzhled="seznam") ──────────────────────────── */
 .pp-publicita .pp-seznam {
 	list-style: none;
 	margin: 0;
@@ -90,10 +234,6 @@
 	background: var(--pp-accent);
 }
 
-.pp-publicita a {
-	color: var(--pp-accent);
-}
-
 .pp-publicita .pp-dotace-cislo,
 .pp-publicita .pp-oddelovac {
 	color: var(--pp-muted);
@@ -104,7 +244,6 @@
 	font-weight: 600;
 }
 
-/* logo="radek": malé logo před názvem, bez odrážky. */
 .pp-publicita .pp-dotace:has(> .pp-logo-radek) {
 	padding-left: 0;
 }
@@ -115,35 +254,63 @@
 
 .pp-publicita img.pp-logo-radek {
 	display: inline-block;
-	max-height: var(--pp-logo-radek-vyska);
-	height: var(--pp-logo-radek-vyska);
+	height: 24px;
+	max-height: 24px;
 	max-width: 80px;
 	margin-right: 0.5em;
 	vertical-align: middle;
 }
 
-/* Sponzoři: řada log. */
+/* ── Sponzoři: dlaždice se stejnou výškou ───────────────────────── */
 .pp-publicita .pp-sponzori {
 	list-style: none;
 	margin: 0;
 	padding: 0;
 	display: flex;
 	flex-wrap: wrap;
-	align-items: center;
-	gap: 1rem 2rem;
+	gap: 1rem;
 }
 
 .pp-publicita .pp-sponzor {
 	margin: 0;
+	display: flex;
 }
 
-.pp-publicita .pp-sponzor a {
-	display: block;
+.pp-publicita .pp-sponzor::before,
+.pp-publicita .pp-sponzor::marker {
+	content: none;
+}
+
+.pp-publicita .pp-sponzor > a,
+.pp-publicita .pp-sponzor > span,
+.pp-publicita .pp-sponzor > img {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: calc(var(--pp-sponzor-vyska) + 1.5rem);
+	min-width: 9rem;
+	padding: 0.75rem 1.25rem;
+	background: #fff;
+	border: 1px solid var(--pp-cara);
+	border-radius: var(--pp-zaobleni);
+	text-decoration: none;
+	transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.pp-publicita .pp-sponzor > a:hover,
+.pp-publicita .pp-sponzor > a:focus-visible {
+	border-color: var(--pp-accent);
+	box-shadow: 0 2px 10px color-mix(in srgb, var(--pp-accent) 18%, transparent);
 }
 
 .pp-publicita img.pp-logo-sponzor {
 	max-height: var(--pp-sponzor-vyska);
-	max-width: min(240px, 100%);
+	max-width: 200px;
+	padding: 0;
+	min-height: 0;
+	min-width: 0;
+	background: none;
+	border: 0;
 }
 
 .pp-publicita img.pp-logo-sponzor.pp-logo-svg {
@@ -154,18 +321,42 @@
 	font-weight: 600;
 }
 
-.pp-publicita .pp-archiv {
-	margin: 0;
+/* ── Odkaz na archiv ────────────────────────────────────────────── */
+.pp-publicita .pp-archiv a {
+	font-weight: 600;
+	text-decoration: none;
 }
 
+.pp-publicita .pp-archiv a:hover,
+.pp-publicita .pp-archiv a:focus-visible {
+	text-decoration: underline;
+}
+
+/* ── Mobil ──────────────────────────────────────────────────────── */
 @media (max-width: 600px) {
 	.pp-publicita {
 		--pp-logo-vyska: 56px;
-		--pp-sponzor-vyska: 64px;
-		--pp-mezera: 1.15rem;
+		--pp-logo-radek-vyska: 42px;
+		--pp-sponzor-vyska: 48px;
+		--pp-mezera: 1.5rem;
+	}
+
+	.pp-publicita .pp-polozka {
+		padding: 0.75rem 0.85rem;
+		column-gap: 0.75rem;
+	}
+
+	.pp-publicita img.pp-logo-polozka {
+		max-width: 96px;
 	}
 
 	.pp-publicita .pp-sponzori {
-		gap: 0.75rem 1.25rem;
+		gap: 0.75rem;
+	}
+
+	.pp-publicita .pp-sponzor > a,
+	.pp-publicita .pp-sponzor > span {
+		min-width: 0;
+		padding: 0.6rem 0.9rem;
 	}
 }
