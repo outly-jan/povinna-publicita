@@ -76,7 +76,8 @@ Další příklady:
 ```
 [povinna_publicita sekce="dotace" poskytovatel="kralovehradecky-kraj"]
 [povinna_publicita sekce="sponzori" nadpis_sponzori=""]
-[povinna_publicita logo="radek" castky="ne" udaje="ne"]
+[povinna_publicita vzhled="seznam" castky="ne" udaje="ne"]
+[povinna_publicita logo="skupina"]
 ```
 
 | Atribut | Výchozí | Význam |
@@ -86,7 +87,8 @@ Další příklady:
 | `poskytovatel` | *(prázdné)* | Slug poskytovatele/sponzora — omezí výpis jen na něj. |
 | `castky` | `ano` | Zobrazit částky (`ano` / `ne`). |
 | `udaje` | `ano` | V záhlaví skupiny řádek „Poskytovatel: název, adresa, IČO“. |
-| `logo` | `skupina` | `skupina` = logo jednou v záhlaví skupiny, `radek` = malé logo u každé dotace. |
+| `vzhled` | `tabulka` | `tabulka` = každá dotace jako řádek se dvěma linkami (název; rok, č. smlouvy, částka a logo), `seznam` = kompaktní odrážky „Název, č. … · částka“. |
+| `logo` | podle vzhledu | `radek` = klikací logo u každé dotace (výchozí pro `tabulka`), `skupina` = logo jednou v záhlaví skupiny (výchozí pro `seznam`). |
 | `nadpis_dotace` | `Dotace a granty` | Nadpis sekce dotací; prázdné = bez nadpisu. |
 | `nadpis_sponzori` | `Za sponzoring děkujeme` | Nadpis sekce sponzorů; prázdné = bez nadpisu. |
 | `nadpis_uroven` | `3` | Úroveň nadpisů sekcí (`2`–`6` → `<h2>`–`<h6>`). |
@@ -95,25 +97,36 @@ Další příklady:
 Výstup:
 
 - dotace seskupené podle poskytovatele (podle pořadí, pak názvu), v záhlaví
-  skupiny logo, text publicity a údaje poskytovatele; dotace seřazené podle
+  skupiny text publicity a údaje poskytovatele; dotace seřazené podle
   roku sestupně, pak podle názvu,
-- řádek dotace: „Název projektu, č. 26SMR04-0033 · 20 000 Kč“,
-- sponzoři jako řada log (sponzor bez loga se zobrazí jménem),
+- `vzhled="tabulka"`: každá dotace je řádek tabulky — nahoře název projektu
+  (odkaz, pokud je vyplněný), pod ním rok, číslo smlouvy, částka a vpravo
+  klikací logo poskytovatele,
+- `vzhled="seznam"`: „Název projektu, č. 26SMR04-0033 · 20 000 Kč“,
+- sponzoři jako dlaždice s logy (sponzor bez loga se zobrazí jménem),
 - dotace bez roku nebo poskytovatele a koncepty se nevypisují.
 
 ### Vzhled
 
-CSS se načítá jen na stránkách se shortcodem, písmo se dědí ze šablony.
-Barvy a velikosti jdou přepsat v Elementoru (Vlastní CSS stránky nebo widgetu):
+CSS se načítá jen na stránkách se shortcodem (a vždy v náhledu editoru
+Elementoru), písmo se dědí ze šablony. Barvy a velikosti jdou přepsat
+v Elementoru (Vlastní CSS stránky nebo widgetu):
 
 ```css
 .pp-publicita {
-	--pp-text: #333;          /* barva textu (výchozí: zděděná) */
-	--pp-accent: #00a0dc;     /* odkazy a odrážky (výchozí: barva textu) */
-	--pp-logo-vyska: 70px;    /* logo poskytovatele */
-	--pp-sponzor-vyska: 90px; /* loga sponzorů */
+	--pp-text: #333;              /* barva textu (výchozí: zděděná) */
+	--pp-accent: #657f6f;         /* odkazy, rok, rámečky (výchozí: zelená webu) */
+	--pp-nadpis-velikost: 1.2em;  /* nadpisy „Dotace a granty“… */
+	--pp-nadpis-barva: inherit;
+	--pp-logo-radek-vyska: 52px;  /* logo u dotace (vzhled tabulka) */
+	--pp-logo-vyska: 70px;        /* logo v záhlaví skupiny */
+	--pp-sponzor-vyska: 60px;     /* loga sponzorů */
 }
 ```
+
+Tip: nejlépe vypadá logo bez textu a bez velkých bílých okrajů, ideálně SVG.
+Bílé pozadí JPEG/PNG
+loga se na podbarveném řádku samo zprůhlední.
 
 Třídy mají prefix `pp-` (`.pp-skupina`, `.pp-dotace`, `.pp-sponzori`…).
 

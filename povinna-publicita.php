@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Povinná publicita
  * Description: Evidence dotací, poskytovatelů a sponzorů a jejich výpis (shortcode [povinna_publicita]) pro sekci „Podporují nás“. Středisko Chlumec nad Cidlinou.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * Text Domain: povinna-publicita
@@ -10,7 +10,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'PP_VERSION', '1.0.0' );
+define( 'PP_VERSION', '1.1.0' );
 define( 'PP_FILE', __FILE__ );
 define( 'PP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PP_URL', plugin_dir_url( __FILE__ ) );
@@ -69,6 +69,7 @@ final class PovinnaPublicita {
 		// Assets.
 		add_action( 'init', 'pp_register_assets' );
 		add_action( 'wp_enqueue_scripts', 'pp_enqueue_frontend' );
+		add_action( 'elementor/preview/enqueue_styles', 'pp_enqueue_elementor_preview' );
 		add_action( 'admin_enqueue_scripts', 'pp_enqueue_admin' );
 
 		// Shortcode.

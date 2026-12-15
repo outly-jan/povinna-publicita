@@ -43,3 +43,11 @@ function pp_enqueue_admin( string $hook ): void {
 		] );
 	}
 }
+
+/**
+ * Editor Elementoru vykresluje widgety přes AJAX, takže styl zařazený
+ * až shortcodem se do náhledu nedostane. V náhledu se proto načte vždy.
+ */
+function pp_enqueue_elementor_preview(): void {
+	wp_enqueue_style( 'povinna-publicita' );
+}

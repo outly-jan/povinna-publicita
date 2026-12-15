@@ -10,7 +10,8 @@ function pp_shortcode( $atts ): string {
 		'poskytovatel'     => '',
 		'castky'           => 'ano',
 		'udaje'            => 'ano',
-		'logo'             => 'skupina',
+		'vzhled'           => 'tabulka',
+		'logo'             => '',
 		'nadpis_dotace'    => __( 'Dotace a granty', 'povinna-publicita' ),
 		'nadpis_sponzori'  => __( 'Za sponzoring děkujeme', 'povinna-publicita' ),
 		'nadpis_uroven'    => '3',
@@ -19,12 +20,17 @@ function pp_shortcode( $atts ): string {
 
 	$sekce   = array_map( 'trim', explode( ',', strtolower( (string) $a['sekce'] ) ) );
 	$uroven  = min( 6, max( 2, (int) $a['nadpis_uroven'] ) );
+	$vzhled  = 'seznam' === $a['vzhled'] ? 'seznam' : 'tabulka';
+	// Výchozí umístění loga podle vzhledu: tabulka = u každé dotace,
+	// seznam = jednou v záhlaví skupiny.
+	$logo    = in_array( $a['logo'], [ 'skupina', 'radek' ], true ) ? $a['logo'] : ( 'tabulka' === $vzhled ? 'radek' : 'skupina' );
 	$moznosti = [
+		'vzhled'       => $vzhled,
 		'roky'         => max( 0, (int) $a['roky'] ),
 		'poskytovatel' => sanitize_title( (string) $a['poskytovatel'] ),
 		'castky'       => pp_atribut_ano( $a['castky'] ),
 		'udaje'        => pp_atribut_ano( $a['udaje'] ),
-		'logo'         => 'radek' === $a['logo'] ? 'radek' : 'skupina',
+		'logo'         => $logo,
 		'tag'          => 'h' . $uroven,
 	];
 
@@ -51,7 +57,7 @@ function pp_shortcode( $atts ): string {
 	// (pp_enqueue_frontend) — styl se pak vypíše v patičce.
 	wp_enqueue_style( 'povinna-publicita' );
 
-	return '<div class="pp-publicita">' . $html . '</div>';
+	return '<div class="pp-publicita pp-vzhled-' . esc_attr( $vzhled ) . '">' . $html . '</div>';
 }
 
 function pp_atribut_ano( $hodnota ): bool {
@@ -159,16 +165,14 @@ function pp_html_skupina( WP_Term $term, array $polozky, array $m ): string {
 	$ico    = trim( (string) get_term_meta( $term->term_id, 'pp_ico', true ) );
 	$text   = trim( (string) get_term_meta( $term->term_id, 'pp_text_publicity', true ) );
 
-	$hlavicka = '';
-	$logo     = 'skupina' === $m['logo'] ? pp_html_logo( $term, 'pp-logo' ) : '';
-	if ( '' !== $logo ) {
-		$hlavicka .= '<div class="pp-skupina-logo">' . $logo . '</div>';
-	} elseif ( ! $m['udaje'] && '' === $text ) {
-		// Bez loga i bez údajů by skupina neměla žádné jméno.
-		$hlavicka .= '<p class="pp-skupina-nazev">' . esc_html( $term->name ) . '</p>';
+	$logo   = 'skupina' === $m['logo'] ? pp_html_logo( $term, 'pp-logo' ) : '';
+	$texty  = '';
+	if ( '' === $logo && '' === $text && ! $m['udaje'] ) {
+		// Bez loga i textu by skupina neměla žádné jméno.
+		$texty .= '<p class="pp-skupina-nazev">' . esc_html( $term->name ) . '</p>';
 	}
 	if ( '' !== $text ) {
-		$hlavicka .= '<p class="pp-text-publicity">' . esc_html( $text ) . '</p>';
+		$texty .= '<p class="pp-text-publicity">' . esc_html( $text ) . '</p>';
 	}
 	if ( $m['udaje'] ) {
 		$casti = array_filter( [ $term->name, $adresa ], 'strlen' );
@@ -176,15 +180,34 @@ function pp_html_skupina( WP_Term $term, array $polozky, array $m ): string {
 			/* translators: %s: IČO */
 			$casti[] = sprintf( __( 'IČO: %s', 'povinna-publicita' ), $ico );
 		}
-		$hlavicka .= sprintf(
+		$texty .= sprintf(
 			'<p class="pp-udaje"><span class="pp-udaje-popisek">%s</span> %s</p>',
 			esc_html__( 'Poskytovatel:', 'povinna-publicita' ),
 			esc_html( implode( ', ', $casti ) )
 		);
 	}
 
+	$hlavicka = '';
+	if ( '' !== $logo ) {
+		$hlavicka .= '<div class="pp-skupina-logo">' . $logo . '</div>';
+	}
+	if ( '' !== $texty ) {
+		$hlavicka .= '<div class="pp-skupina-texty">' . $texty . '</div>';
+	}
+
 	$html  = '<div class="pp-skupina pp-skupina-' . esc_attr( $term->slug ) . '">';
-	$html .= '<div class="pp-skupina-hlavicka">' . $hlavicka . '</div>';
+	if ( '' !== $hlavicka ) {
+		$html .= '<div class="pp-skupina-hlavicka">' . $hlavicka . '</div>';
+	}
+
+	if ( 'tabulka' === $m['vzhled'] ) {
+		$html .= '<ul class="pp-tabulka">';
+		foreach ( $polozky as $p ) {
+			$html .= pp_html_polozka( $p['post'], $p['rok'], $term, $m );
+		}
+		return $html . '</ul></div>';
+	}
+
 	$html .= '<ul class="pp-seznam">';
 	foreach ( $polozky as $p ) {
 		$html .= pp_html_radek( $p['post'], $term, $m );
@@ -192,7 +215,48 @@ function pp_html_skupina( WP_Term $term, array $polozky, array $m ): string {
 	return $html . '</ul></div>';
 }
 
-/** „Název projektu, č. 26SMR04-0033 · 20 000 Kč“ */
+/**
+ * Řádek „tabulky“: nahoře název projektu, pod ním identifikátory
+ * (rok · č. smlouvy · částka) a vpravo klikací logo poskytovatele.
+ */
+function pp_html_polozka( WP_Post $post, int $rok, WP_Term $term, array $m ): string {
+	$nazev  = esc_html( get_the_title( $post ) );
+	$odkaz  = (string) get_post_meta( $post->ID, 'pp_odkaz', true );
+	$cislo  = trim( (string) get_post_meta( $post->ID, 'pp_cislo_smlouvy', true ) );
+	$castka = (int) get_post_meta( $post->ID, 'pp_castka', true );
+
+	if ( '' !== $odkaz ) {
+		$nazev = sprintf( '<a href="%s">%s</a>', esc_url( $odkaz ), $nazev );
+	}
+
+	$udaje = '<span class="pp-polozka-rok">' . esc_html( (string) $rok ) . '</span>';
+	if ( '' !== $cislo ) {
+		/* translators: %s: číslo smlouvy */
+		$udaje .= '<span class="pp-polozka-cislo">' . esc_html( sprintf( __( 'č. smlouvy %s', 'povinna-publicita' ), $cislo ) ) . '</span>';
+	}
+	if ( $m['castky'] && $castka > 0 ) {
+		$udaje .= '<span class="pp-polozka-castka">' . esc_html( pp_format_castka( $castka ) ) . '</span>';
+	}
+
+	$html  = '<li class="pp-polozka">';
+	$html .= '<p class="pp-polozka-nazev">' . $nazev . '</p>';
+	$html .= '<p class="pp-polozka-udaje">' . $udaje . '</p>';
+
+	if ( 'radek' === $m['logo'] ) {
+		$logo = pp_html_logo( $term, 'pp-logo pp-logo-polozka' );
+		if ( '' === $logo ) {
+			// Poskytovatel bez nahraného loga: aspoň jeho jméno.
+			$web  = (string) get_term_meta( $term->term_id, 'pp_web', true );
+			$logo = '' !== $web
+				? sprintf( '<a class="pp-polozka-poskytovatel" href="%s" rel="noopener" target="_blank">%s</a>', esc_url( $web ), esc_html( $term->name ) )
+				: '<span class="pp-polozka-poskytovatel">' . esc_html( $term->name ) . '</span>';
+		}
+		$html .= '<div class="pp-polozka-logo">' . $logo . '</div>';
+	}
+	return $html . '</li>';
+}
+
+/** Vzhled „seznam“: „Název projektu, č. 26SMR04-0033 · 20 000 Kč“ */
 function pp_html_radek( WP_Post $post, WP_Term $term, array $m ): string {
 	$nazev  = esc_html( get_the_title( $post ) );
 	$odkaz  = (string) get_post_meta( $post->ID, 'pp_odkaz', true );
