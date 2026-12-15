@@ -59,10 +59,11 @@ vymaže cache WP Super Cache.
 
 ## Shortcode `[povinna_publicita]`
 
-Úvodní stránka — dotace za poslední 2 roky, sponzoři a odkaz na archiv:
+Úvodní stránka — dotace za poslední 2 roky, starší se rozbalí odkazem
+„Všechny podpořené projekty“ pod tabulkou, a sponzoři:
 
 ```
-[povinna_publicita roky="2" archiv="/podporuji-nas/"]
+[povinna_publicita roky="2"]
 ```
 
 Archivní stránka „Podporují nás“ — vše:
@@ -83,7 +84,8 @@ Další příklady:
 | Atribut | Výchozí | Význam |
 |---|---|---|
 | `sekce` | `dotace,sponzori` | Co vypsat: `dotace`, `sponzori` nebo obojí. |
-| `roky` | *(prázdné)* | Jen posledních N let podle nejnovějšího roku v datech; prázdné = vše. |
+| `roky` | *(prázdné)* | Zobrazit jen posledních N let podle nejnovějšího roku v datech; prázdné = vše. |
+| `rozbalit` | `ano` | S `roky`: starší dotace jsou skryté a pod tabulkou je odkaz „Všechny podpořené projekty (dalších N)“, který je rozbalí (a „Skrýt starší projekty“ zase sbalí). `ne` = starší dotace se vůbec nevypíšou. |
 | `poskytovatel` | *(prázdné)* | Slug poskytovatele/sponzora — omezí výpis jen na něj. |
 | `castky` | `ano` | Zobrazit částky (`ano` / `ne`). |
 | `udaje` | `ano` | V záhlaví skupiny řádek „Poskytovatel: název, adresa, IČO“. |
@@ -92,7 +94,8 @@ Další příklady:
 | `nadpis_dotace` | `Dotace a granty` | Nadpis sekce dotací; prázdné = bez nadpisu. |
 | `nadpis_sponzori` | `Za sponzoring děkujeme` | Nadpis sekce sponzorů; prázdné = bez nadpisu. |
 | `nadpis_uroven` | `3` | Úroveň nadpisů sekcí (`2`–`6` → `<h2>`–`<h6>`). |
-| `archiv` | *(prázdné)* | URL (i relativní `/podporuji-nas/`); pod výpisem odkaz „Všechny podpořené projekty →“. |
+| `logo_odkaz` | `zvetsit` | Kam vede klik na logo dotace: `zvetsit` = logo ve větší velikosti (lightbox Elementoru; bez Elementoru se otevře obrázek), `web` = web poskytovatele, `zadny` = nikam. Na web poskytovatele vždy vede jeho název v řádku „Poskytovatel: …“. Loga sponzorů vedou vždy na jejich web. |
+| `archiv` | *(prázdné)* | URL (i relativní `/podporuji-nas/`); pod výpisem odkaz „Všechny podpořené projekty →“ na jinou stránku. Nezobrazí se, když je k dispozici rozbalení (`roky` + `rozbalit="ano"`). |
 
 Výstup:
 
@@ -124,9 +127,10 @@ v Elementoru (Vlastní CSS stránky nebo widgetu):
 }
 ```
 
-Tip: nejlépe vypadá logo bez textu a bez velkých bílých okrajů, ideálně SVG.
-Bílé pozadí JPEG/PNG
-loga se na podbarveném řádku samo zprůhlední.
+Logo u dotace je malé, proto má v rohu lupu a po kliknutí se zobrazí
+ve větší velikosti (Královéhradecký kraj vyžaduje logo včetně textu
+„Realizováno za finanční podpory…“). Bílé pozadí JPEG/PNG loga se na
+podbarveném řádku samo zprůhlední.
 
 Třídy mají prefix `pp-` (`.pp-skupina`, `.pp-dotace`, `.pp-sponzori`…).
 

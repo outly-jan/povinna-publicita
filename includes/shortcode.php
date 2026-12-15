@@ -12,9 +12,11 @@ function pp_shortcode( $atts ): string {
 		'udaje'            => 'ano',
 		'vzhled'           => 'tabulka',
 		'logo'             => '',
+		'logo_odkaz'       => 'zvetsit',
 		'nadpis_dotace'    => __( 'Dotace a granty', 'povinna-publicita' ),
 		'nadpis_sponzori'  => __( 'Za sponzoring děkujeme', 'povinna-publicita' ),
 		'nadpis_uroven'    => '3',
+		'rozbalit'         => 'ano',
 		'archiv'           => '',
 	], (array) $atts, 'povinna_publicita' );
 
@@ -27,10 +29,12 @@ function pp_shortcode( $atts ): string {
 	$moznosti = [
 		'vzhled'       => $vzhled,
 		'roky'         => max( 0, (int) $a['roky'] ),
+		'rozbalit'     => pp_atribut_ano( $a['rozbalit'] ),
 		'poskytovatel' => sanitize_title( (string) $a['poskytovatel'] ),
 		'castky'       => pp_atribut_ano( $a['castky'] ),
 		'udaje'        => pp_atribut_ano( $a['udaje'] ),
 		'logo'         => $logo,
+		'logo_odkaz'   => in_array( $a['logo_odkaz'], [ 'web', 'zadny' ], true ) ? $a['logo_odkaz'] : 'zvetsit',
 		'tag'          => 'h' . $uroven,
 	];
 
@@ -42,8 +46,10 @@ function pp_shortcode( $atts ): string {
 		$html .= pp_html_sponzori( (string) $a['nadpis_sponzori'], $moznosti );
 	}
 
+	// Odkaz na archivní stránku má stejný popisek jako rozbalení starších
+	// dotací pod tabulkou — když je rozbalení k dispozici, odkaz se vynechá.
 	$archiv = pp_sanitize_url_relativni( (string) $a['archiv'] );
-	if ( '' !== $html && '' !== $archiv ) {
+	if ( '' !== $html && '' !== $archiv && ! str_contains( $html, 'class="pp-rozbalit"' ) ) {
 		$html .= sprintf(
 			'<p class="pp-archiv"><a href="%s">%s</a></p>',
 			esc_url( $archiv ),
@@ -135,9 +141,19 @@ function pp_html_dotace( string $nadpis, array $m ): string {
 	}
 
 	// roky="N": posledních N let podle nejnovějšího roku v datech.
+	// S rozbalit="ano" se starší dotace vypíšou skryté a odkaz pod tabulkou
+	// je rozbalí (<details> + CSS :has, bez JavaScriptu); jinak se vynechají.
+	$starsich = 0;
 	if ( $m['roky'] > 0 ) {
 		$od = $max_rok - $m['roky'] + 1;
 		foreach ( $skupiny as $id => $polozky ) {
+			if ( $m['rozbalit'] ) {
+				foreach ( $polozky as $i => $p ) {
+					$skupiny[ $id ][ $i ]['starsi'] = $p['rok'] < $od;
+					$starsich += (int) ( $p['rok'] < $od );
+				}
+				continue;
+			}
 			$skupiny[ $id ] = array_values( array_filter( $polozky, static fn( array $p ): bool => $p['rok'] >= $od ) );
 			if ( ! $skupiny[ $id ] ) unset( $skupiny[ $id ], $termy[ $id ] );
 		}
@@ -157,6 +173,16 @@ function pp_html_dotace( string $nadpis, array $m ): string {
 		$html .= pp_html_skupina( $term, $polozky, $m );
 	}
 
+	if ( $starsich > 0 ) {
+		$html .= sprintf(
+			'<details class="pp-rozbalit"><summary><span class="pp-rozbalit-vice">%s <span class="pp-rozbalit-pocet">(%s)</span></span><span class="pp-rozbalit-mene">%s</span></summary></details>',
+			esc_html__( 'Všechny podpořené projekty', 'povinna-publicita' ),
+			/* translators: %d: počet skrytých starších dotací */
+			esc_html( sprintf( _n( 'další %d', 'dalších %d', $starsich, 'povinna-publicita' ), $starsich ) ),
+			esc_html__( 'Skrýt starší projekty', 'povinna-publicita' )
+		);
+	}
+
 	return $html . '</section>';
 }
 
@@ -165,7 +191,7 @@ function pp_html_skupina( WP_Term $term, array $polozky, array $m ): string {
 	$ico    = trim( (string) get_term_meta( $term->term_id, 'pp_ico', true ) );
 	$text   = trim( (string) get_term_meta( $term->term_id, 'pp_text_publicity', true ) );
 
-	$logo   = 'skupina' === $m['logo'] ? pp_html_logo( $term, 'pp-logo' ) : '';
+	$logo   = 'skupina' === $m['logo'] ? pp_html_logo( $term, 'pp-logo', $m['logo_odkaz'] ) : '';
 	$texty  = '';
 	if ( '' === $logo && '' === $text && ! $m['udaje'] ) {
 		// Bez loga i textu by skupina neměla žádné jméno.
@@ -175,15 +201,25 @@ function pp_html_skupina( WP_Term $term, array $polozky, array $m ): string {
 		$texty .= '<p class="pp-text-publicity">' . esc_html( $text ) . '</p>';
 	}
 	if ( $m['udaje'] ) {
-		$casti = array_filter( [ $term->name, $adresa ], 'strlen' );
+		// Název poskytovatele odkazuje na jeho web (logo může místo toho
+		// otevírat zvětšený náhled).
+		$web   = (string) get_term_meta( $term->term_id, 'pp_web', true );
+		$casti = [
+			'' !== $web
+				? sprintf( '<a href="%s" rel="noopener" target="_blank">%s</a>', esc_url( $web ), esc_html( $term->name ) )
+				: esc_html( $term->name ),
+		];
+		if ( '' !== $adresa ) {
+			$casti[] = esc_html( $adresa );
+		}
 		if ( '' !== $ico ) {
 			/* translators: %s: IČO */
-			$casti[] = sprintf( __( 'IČO: %s', 'povinna-publicita' ), $ico );
+			$casti[] = esc_html( sprintf( __( 'IČO: %s', 'povinna-publicita' ), $ico ) );
 		}
 		$texty .= sprintf(
 			'<p class="pp-udaje"><span class="pp-udaje-popisek">%s</span> %s</p>',
 			esc_html__( 'Poskytovatel:', 'povinna-publicita' ),
-			esc_html( implode( ', ', $casti ) )
+			implode( ', ', $casti ) // Části jsou escapované výše.
 		);
 	}
 
@@ -195,7 +231,8 @@ function pp_html_skupina( WP_Term $term, array $polozky, array $m ): string {
 		$hlavicka .= '<div class="pp-skupina-texty">' . $texty . '</div>';
 	}
 
-	$html  = '<div class="pp-skupina pp-skupina-' . esc_attr( $term->slug ) . '">';
+	$jen_starsi = ! array_filter( $polozky, static fn( array $p ): bool => empty( $p['starsi'] ) );
+	$html  = '<div class="pp-skupina pp-skupina-' . esc_attr( $term->slug ) . ( $jen_starsi ? ' pp-starsi' : '' ) . '">';
 	if ( '' !== $hlavicka ) {
 		$html .= '<div class="pp-skupina-hlavicka">' . $hlavicka . '</div>';
 	}
@@ -203,14 +240,14 @@ function pp_html_skupina( WP_Term $term, array $polozky, array $m ): string {
 	if ( 'tabulka' === $m['vzhled'] ) {
 		$html .= '<ul class="pp-tabulka">';
 		foreach ( $polozky as $p ) {
-			$html .= pp_html_polozka( $p['post'], $p['rok'], $term, $m );
+			$html .= pp_html_polozka( $p['post'], $p['rok'], $term, $m, ! empty( $p['starsi'] ) );
 		}
 		return $html . '</ul></div>';
 	}
 
 	$html .= '<ul class="pp-seznam">';
 	foreach ( $polozky as $p ) {
-		$html .= pp_html_radek( $p['post'], $term, $m );
+		$html .= pp_html_radek( $p['post'], $term, $m, ! empty( $p['starsi'] ) );
 	}
 	return $html . '</ul></div>';
 }
@@ -219,7 +256,7 @@ function pp_html_skupina( WP_Term $term, array $polozky, array $m ): string {
  * Řádek „tabulky“: nahoře název projektu, pod ním identifikátory
  * (rok · č. smlouvy · částka) a vpravo klikací logo poskytovatele.
  */
-function pp_html_polozka( WP_Post $post, int $rok, WP_Term $term, array $m ): string {
+function pp_html_polozka( WP_Post $post, int $rok, WP_Term $term, array $m, bool $starsi = false ): string {
 	$nazev  = esc_html( get_the_title( $post ) );
 	$odkaz  = (string) get_post_meta( $post->ID, 'pp_odkaz', true );
 	$cislo  = trim( (string) get_post_meta( $post->ID, 'pp_cislo_smlouvy', true ) );
@@ -238,12 +275,12 @@ function pp_html_polozka( WP_Post $post, int $rok, WP_Term $term, array $m ): st
 		$udaje .= '<span class="pp-polozka-castka">' . esc_html( pp_format_castka( $castka ) ) . '</span>';
 	}
 
-	$html  = '<li class="pp-polozka">';
+	$html  = '<li class="pp-polozka' . ( $starsi ? ' pp-starsi' : '' ) . '">';
 	$html .= '<p class="pp-polozka-nazev">' . $nazev . '</p>';
 	$html .= '<p class="pp-polozka-udaje">' . $udaje . '</p>';
 
 	if ( 'radek' === $m['logo'] ) {
-		$logo = pp_html_logo( $term, 'pp-logo pp-logo-polozka' );
+		$logo = pp_html_logo( $term, 'pp-logo pp-logo-polozka', $m['logo_odkaz'] );
 		if ( '' === $logo ) {
 			// Poskytovatel bez nahraného loga: aspoň jeho jméno.
 			$web  = (string) get_term_meta( $term->term_id, 'pp_web', true );
@@ -257,7 +294,7 @@ function pp_html_polozka( WP_Post $post, int $rok, WP_Term $term, array $m ): st
 }
 
 /** Vzhled „seznam“: „Název projektu, č. 26SMR04-0033 · 20 000 Kč“ */
-function pp_html_radek( WP_Post $post, WP_Term $term, array $m ): string {
+function pp_html_radek( WP_Post $post, WP_Term $term, array $m, bool $starsi = false ): string {
 	$nazev  = esc_html( get_the_title( $post ) );
 	$odkaz  = (string) get_post_meta( $post->ID, 'pp_odkaz', true );
 	$cislo  = trim( (string) get_post_meta( $post->ID, 'pp_cislo_smlouvy', true ) );
@@ -267,9 +304,9 @@ function pp_html_radek( WP_Post $post, WP_Term $term, array $m ): string {
 		$nazev = sprintf( '<a href="%s">%s</a>', esc_url( $odkaz ), $nazev );
 	}
 
-	$html = '<li class="pp-dotace">';
+	$html = '<li class="pp-dotace' . ( $starsi ? ' pp-starsi' : '' ) . '">';
 	if ( 'radek' === $m['logo'] ) {
-		$html .= pp_html_logo( $term, 'pp-logo pp-logo-radek', false );
+		$html .= pp_html_logo( $term, 'pp-logo pp-logo-radek', $m['logo_odkaz'] );
 	}
 	$html .= '<span class="pp-dotace-nazev">' . $nazev . '</span>';
 	if ( '' !== $cislo ) {
@@ -283,11 +320,15 @@ function pp_html_radek( WP_Post $post, WP_Term $term, array $m ): string {
 }
 
 /**
- * <img> loga, volitelně v odkazu na web. Prázdný řetězec, když logo chybí.
+ * <img> loga. Prázdný řetězec, když logo chybí.
  * U rastrových obrázků přidá rozměry (méně poskakování layoutu),
  * SVG rozměry v metadatech nemá — výšku drží CSS.
+ *
+ * $odkaz: `web` = odkaz na web poskytovatele, `zvetsit` = odkaz na logo
+ * v plné velikosti, který Elementor otevře ve svém lightboxu (na stránce
+ * bez Elementoru se obrázek otevře normálně), `zadny` = bez odkazu.
  */
-function pp_html_logo( WP_Term $term, string $trida, bool $s_odkazem = true ): string {
+function pp_html_logo( WP_Term $term, string $trida, string $odkaz = 'web' ): string {
 	$id  = (int) get_term_meta( $term->term_id, 'pp_logo', true );
 	$url = pp_logo_url( $id );
 	if ( '' === $url ) return '';
@@ -310,8 +351,25 @@ function pp_html_logo( WP_Term $term, string $trida, bool $s_odkazem = true ): s
 		$rozmery
 	);
 
+	if ( 'zvetsit' === $odkaz ) {
+		$plne = (string) wp_get_attachment_url( $id );
+		if ( '' !== $plne ) {
+			/* translators: %s: název poskytovatele */
+			$popis = sprintf( __( 'Zobrazit logo %s ve větší velikosti', 'povinna-publicita' ), $term->name );
+			return sprintf(
+				'<a class="pp-logo-zvetsit" href="%s" data-elementor-open-lightbox="yes" data-elementor-lightbox-title="%s" title="%s" aria-label="%s">%s</a>',
+				esc_url( $plne ),
+				esc_attr( $term->name ),
+				esc_attr( $popis ),
+				esc_attr( $popis ),
+				$img
+			);
+		}
+		return $img;
+	}
+
 	$web = (string) get_term_meta( $term->term_id, 'pp_web', true );
-	if ( $s_odkazem && '' !== $web ) {
+	if ( 'web' === $odkaz && '' !== $web ) {
 		$img = sprintf( '<a href="%s" rel="noopener" target="_blank">%s</a>', esc_url( $web ), $img );
 	}
 	return $img;
@@ -337,7 +395,7 @@ function pp_html_sponzori( string $nadpis, array $m ): string {
 	}
 	$html .= '<ul class="pp-sponzori">';
 	foreach ( pp_seradit_skupiny( $termy ) as $term ) {
-		$logo = pp_html_logo( $term, 'pp-logo pp-logo-sponzor' );
+		$logo = pp_html_logo( $term, 'pp-logo pp-logo-sponzor', 'web' );
 		if ( '' === $logo ) {
 			// Sponzor bez nahraného loga: aspoň jméno (s odkazem).
 			$web  = (string) get_term_meta( $term->term_id, 'pp_web', true );
